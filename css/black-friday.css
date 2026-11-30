@@ -173,7 +173,7 @@ body.bf-aberto{overflow:hidden}
 }
 
 .bf__caixa{
-  position:relative;z-index:2;width:min(440px,100%);max-height:calc(100dvh - 28px);
+  position:relative;z-index:2;width:min(440px,100%,calc((100vh - 300px) * .985));width:min(440px,100%,calc((100dvh - 300px) * .985));min-width:min(270px,100%);
   display:flex;flex-direction:column;border-radius:22px;padding:3px;
   background:conic-gradient(from var(--bf-ang),var(--bf-azul),var(--bf-ciano),#fff,var(--bf-ciano),var(--bf-azul),#03102b,var(--bf-azul));
   box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 60px rgba(34,211,255,.35);
@@ -192,7 +192,7 @@ body.bf-aberto{overflow:hidden}
   perspective:900px;
 }
 .bf__cartaz img{
-  display:block;width:100%;height:100%;max-height:calc(100dvh - 290px);object-fit:cover;object-position:top;
+  display:block;width:100%;height:auto;aspect-ratio:1080/1096;
   border-radius:19px 19px 0 0;
   transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;
 }
@@ -230,8 +230,44 @@ body.bf-aberto{overflow:hidden}
 .bf__btn--whats{background:#1fb955;color:#fff;box-shadow:0 0 0 0 rgba(37,211,102,.6);animation:bfPulsoVerde 2.1s ease-out infinite}
 .bf__btn--whats:hover{color:#fff;background:#18a84b;transform:translateY(-2px)}
 @keyframes bfPulsoVerde{0%{box-shadow:0 0 0 0 rgba(37,211,102,.6)}75%,100%{box-shadow:0 0 0 13px rgba(37,211,102,0)}}
-.bf__btn--mail{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(191,238,255,.6)}
+.bf__btn--mail{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(191,238,255,.6);cursor:pointer;font-family:'Poppins',sans-serif}
 .bf__btn--mail:hover{color:#03183f;background:#fff;transform:translateY(-2px)}
+.bf__email[hidden],.bf__ok[hidden]{display:none}
+.bf__pe.is-email .bf-relogio,.bf__pe.is-email .bf__acoes,.bf__pe.is-email>.bf__depois,.bf__pe.is-email .bf__prazo{display:none}
+/* com o formulario aberto o cartaz vira um cabecalho e o aviso pode rolar */
+.bf.is-form{overflow-y:auto;align-items:flex-start}
+.bf.is-form .bf__fundo,.bf.is-form .bf__faiscas{position:fixed}
+.bf.is-form .bf__caixa{margin:auto;width:min(440px,100%)}
+.bf.is-form .bf__cartaz img{aspect-ratio:auto;height:clamp(96px,24vh,210px);object-fit:cover;object-position:50% 12%}
+.bf__email-tit{margin:0 0 10px!important;font-family:'Poppins',sans-serif;font-size:.95rem;line-height:1.3;color:#fff}
+.bf__email-tit b{color:var(--bf-ouro);font-weight:700}
+.bf__campos{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
+.bf__campos label{display:block;min-width:0}
+.bf__campos span{display:block;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--bf-gelo);margin:0 0 3px 2px}
+.bf__campos input{
+  width:100%;height:44px;padding:0 .75rem;border-radius:11px;font:inherit;font-size:16px;color:#fff;
+  background:rgba(255,255,255,.09);border:1px solid rgba(191,238,255,.5);outline:none;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.bf__campos input::placeholder{color:rgba(191,238,255,.45)}
+.bf__campos input:focus{border-color:var(--bf-ciano);background:rgba(255,255,255,.14);box-shadow:0 0 0 3px rgba(34,211,255,.3)}
+.bf__campos input:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:0 0 0 40px #0a2f78 inset;caret-color:#fff}
+.bf__campos .bf__hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.bf__aviso{min-height:1.2em;margin:8px 0 6px!important;font-size:.84rem;line-height:1.25;color:var(--bf-gelo)}
+.bf__aviso.is-erro{color:#ffd0d0;font-weight:600}
+.bf__btn--enviar{
+  width:100%;border:0;cursor:pointer;background:linear-gradient(180deg,#3fdcff,var(--bf-ciano));color:#03183f;
+  font-family:'Poppins',sans-serif;box-shadow:0 8px 22px rgba(34,211,255,.35);
+}
+.bf__btn--enviar:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.bf__btn--enviar.is-enviando{opacity:.65;cursor:progress}
+.bf__lgpd{margin:8px 0 0!important;font-size:.72rem;line-height:1.3;color:var(--bf-gelo);opacity:.85}
+.bf__lgpd a{color:#fff;text-decoration:underline}
+.bf__ok{padding:6px 0 4px}
+.bf__ok-tit{margin:0 0 6px!important;font-family:'Poppins',sans-serif;font-weight:700;font-size:1.1rem;color:var(--bf-ouro)}
+.bf__ok-txt{margin:0 0 14px!important;font-size:.92rem;line-height:1.4;color:#fff}
+.bf__ok .bf__btn{width:100%}
+@media(max-width:360px){.bf__campos{grid-template-columns:1fr}}
 .bf__depois{
   margin-top:8px;border:0;background:none;color:var(--bf-gelo);opacity:.8;font:inherit;font-size:.84rem;cursor:pointer;padding:.3rem .8rem;
 }
@@ -255,9 +291,18 @@ body.bf-aberto{overflow:hidden}
   .bf__btn .bf-l{display:none}
   .bf__btn .bf-c{display:inline}
 }
-@media(max-height:620px){
+/* tela baixa (notebook, celular deitado ou com a barra do navegador): rotulos
+   curtos, e abaixo de 640px a contagem sai para o cartaz caber inteiro */
+@media(max-height:820px){
+  .bf__btn .bf-l{display:none}
+  .bf__btn .bf-c{display:inline}
+  .bf__prazo{font-size:.9rem}
+  .bf-relogio>div{min-width:54px}
+  .bf-relogio b{font-size:1.3rem}
+}
+@media(max-height:640px){
   .bf__pe .bf-relogio{display:none}
-  .bf__cartaz img{max-height:calc(100dvh - 200px)}
+  .bf__caixa{width:min(440px,100%,calc((100vh - 215px) * .985));width:min(440px,100%,calc((100dvh - 215px) * .985))}
 }
 
 @media(prefers-reduced-motion:reduce){
@@ -270,3 +315,10 @@ body.bf-aberto{overflow:hidden}
 }
 body.a11y-noanim .bf__faiscas{display:none}
 body.a11y-noanim .bf.is-vis .bf__caixa{animation:none;opacity:1;transform:none}
+
+/* celular deitado: a caixa nao cabe na altura, entao o aviso rola */
+@media(max-height:480px){
+  .bf{overflow-y:auto;align-items:flex-start;padding-top:22px;padding-bottom:22px}
+  .bf__fundo,.bf__faiscas{position:fixed}
+  .bf__caixa{margin:0 auto}
+}

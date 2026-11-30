@@ -25,10 +25,12 @@
     cartazP: 'assets/black-friday/plano-essencial-p.jpg',
     whats: 'https://wa.me/5571993010103?text=' + encodeURIComponent(
       'Olá! Vi a oferta de Black Friday no site e quero saber mais sobre o Plano Essencial.'),
-    email: 'mailto:comercial@medicinahumana.com.br?subject=' + encodeURIComponent(
-      'Black Friday - Plano Essencial') + '&body=' + encodeURIComponent(
-      'Olá! Vi a oferta de Black Friday no site e gostaria de contratar o Plano Essencial.\n\n' +
-      'Empresa: \nCNPJ: \nNúmero de colaboradores: \nTelefone para contato: \n'),
+    // O botão "E-mail" abre um formulário curto. Ele vai para a caixa do
+    // comercial pela mesma Edge Function do contatos.html (form "contatos"),
+    // então não há nada novo para publicar no Supabase.
+    envio: 'https://ojhulerxocgaxbiutrnm.supabase.co/functions/v1/rapid-function',
+    chave: 'sb_publishable_ymBZmTMvyknOU-BGQedvsw_71XAPfoS',
+    assunto: 'Black Friday - Plano Essencial',
     // páginas de tarefa (quem chega veio preencher algo): sem o aviso de abertura
     semAviso: /(pesquisa-satisfacao|ouvidoria|resultados|privacidade)\.html/
   };
@@ -188,7 +190,26 @@
           relogio() +
           '<div class="bf__acoes">' +
             '<a class="bf__btn bf__btn--whats" href="' + BF.whats + '" target="_blank" rel="noopener">' + IC_WHATS + '<span class="bf-l">Chamar no WhatsApp</span><span class="bf-c">WhatsApp</span></a>' +
-            '<a class="bf__btn bf__btn--mail" href="' + BF.email + '">' + IC_MAIL + '<span class="bf-l">Pedir por e-mail</span><span class="bf-c">E-mail</span></a>' +
+            '<button type="button" class="bf__btn bf__btn--mail" data-bf-email>' + IC_MAIL + '<span class="bf-l">Pedir por e-mail</span><span class="bf-c">E-mail</span></button>' +
+          '</div>' +
+          '<form class="bf__email" hidden novalidate>' +
+            '<p class="bf__email-tit">Deixe seus dados e o <b>comercial entra em contato</b></p>' +
+            '<div class="bf__campos">' +
+              '<label><span>Empresa</span><input name="empresa" type="text" maxlength="80" autocomplete="organization" required /></label>' +
+              '<label><span>Seu nome</span><input name="contato" type="text" maxlength="60" autocomplete="name" required /></label>' +
+              '<label><span>E-mail</span><input name="email" type="email" maxlength="120" autocomplete="email" inputmode="email" required /></label>' +
+              '<label><span>Telefone</span><input name="telefone" type="tel" maxlength="16" autocomplete="tel" inputmode="tel" placeholder="(71) 90000-0000" required /></label>' +
+              '<input class="bf__hp" name="site" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />' +
+            '</div>' +
+            '<p class="bf__aviso" role="status" aria-live="polite"></p>' +
+            '<button type="submit" class="bf__btn bf__btn--enviar">' + IC_MAIL + '<span>Enviar</span></button>' +
+            '<p class="bf__lgpd">Ao enviar, você concorda com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>' +
+            '<button type="button" class="bf__depois" data-bf-email-voltar>‹ Voltar</button>' +
+          '</form>' +
+          '<div class="bf__ok" hidden>' +
+            '<p class="bf__ok-tit">Recebemos o seu pedido ✓</p>' +
+            '<p class="bf__ok-txt">O comercial da clínica vai entrar em contato pelo e-mail ou telefone que você deixou.</p>' +
+            '<button type="button" class="bf__btn bf__btn--mail" data-bf-fechar><span>Fechar</span></button>' +
           '</div>' +
           '<button class="bf__depois" type="button" data-bf-fechar>Agora não</button>' +
         '</div>' +
@@ -198,6 +219,87 @@
     wrap.querySelector('.bf__fundo').addEventListener('click', fechar);
     var fs = wrap.querySelectorAll('[data-bf-fechar]');
     for (var j = 0; j < fs.length; j++) fs[j].addEventListener('click', fechar);
+
+    // e-mail: os dois botões dão lugar ao formulário; o cartaz encolhe para
+    // o formulário caber mesmo com o teclado do celular aberto
+    var pe = wrap.querySelector('.bf__pe');
+    var form = wrap.querySelector('.bf__email');
+    var pronto = wrap.querySelector('.bf__ok');
+    var aviso = wrap.querySelector('.bf__aviso');
+    var enviar = wrap.querySelector('.bf__btn--enviar');
+    function modo(qual) {              // '' | 'form' | 'ok'
+      form.hidden = qual !== 'form';
+      pronto.hidden = qual !== 'ok';
+      pe.classList.toggle('is-email', !!qual);
+      wrap.classList.toggle('is-form', !!qual);
+      wrap.scrollTop = 0;
+    }
+    wrap.__modo = modo;
+    function dizer(texto, erro) {
+      aviso.textContent = texto || '';
+      aviso.classList.toggle('is-erro', !!erro);
+    }
+    wrap.querySelector('[data-bf-email]').addEventListener('click', function () {
+      dizer('');
+      modo('form');
+      try { form.elements.empresa.focus({ preventScroll: true }); } catch (e) {}
+    });
+    wrap.querySelector('[data-bf-email-voltar]').addEventListener('click', function () { modo(''); });
+
+    // telefone: (71) 99999-9999 enquanto digita
+    form.elements.telefone.addEventListener('input', function () {
+      var d = this.value.replace(/\D/g, '').slice(0, 11), s = d;
+      if (d.length > 2) s = '(' + d.slice(0, 2) + ') ' + d.slice(2);
+      if (d.length > 6) s = '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4);
+      this.value = s;
+    });
+
+    var enviando = false;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (enviando) return;
+      var v = function (n) { return (form.elements[n].value || '').trim(); };
+      if (v('site')) { modo('ok'); return; }          // campo-armadilha: robô
+      var d = { empresa: v('empresa'), contato: v('contato'), email: v('email'), telefone: v('telefone') };
+      var falta = !d.empresa ? 'empresa' : !d.contato ? 'contato' : !d.email ? 'email' : !d.telefone ? 'telefone' : '';
+      if (falta) { dizer('Preencha os quatro campos.', true); form.elements[falta].focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) { dizer('Confira o e-mail.', true); form.elements.email.focus(); return; }
+      if (d.telefone.replace(/\D/g, '').length < 10) { dizer('Confira o telefone, com o DDD.', true); form.elements.telefone.focus(); return; }
+
+      enviando = true;
+      enviar.disabled = true;
+      enviar.classList.add('is-enviando');
+      dizer('Enviando...');
+      fetch(BF.envio, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': BF.chave, 'Authorization': 'Bearer ' + BF.chave },
+        body: JSON.stringify({
+          form: 'contatos',
+          assunto: BF.assunto,
+          nome: d.contato + ' (' + d.empresa + ')',
+          cnpj: 'não informado',
+          email: d.email,
+          telefone: d.telefone,
+          mensagem: 'Pedido de contato pela oferta de Black Friday (Plano Essencial), feito no aviso do site.\n\n' +
+            'Empresa: ' + d.empresa + '\nContato: ' + d.contato + '\nE-mail: ' + d.email + '\nTelefone: ' + d.telefone
+        })
+      })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok || !res.j.ok) throw new Error('falhou');
+          form.reset();
+          dizer('');
+          modo('ok');
+        })
+        .catch(function () {
+          dizer('Não conseguimos enviar agora. Tente de novo ou chame no WhatsApp.', true);
+        })
+        .then(function () {
+          enviando = false;
+          enviar.disabled = false;
+          enviar.classList.remove('is-enviando');
+        });
+    });
 
     // o cartaz inclina de leve seguindo o mouse (só onde há mouse)
     var cartaz = wrap.querySelector('.bf__cartaz');
@@ -223,6 +325,7 @@
     if (aberto) return;
     if (!wrap) montar();
     aberto = true;
+    if (wrap.__modo) wrap.__modo('');
     pintar();
     wrap.classList.remove('is-saindo');
     document.body.classList.add('bf-aberto');
